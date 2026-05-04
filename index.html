@@ -7,132 +7,206 @@
     <style>
         :root {
             --bg-color: #121212;
-            --panel-color: #1e1e1e;
+            --panel-color: rgba(30, 30, 30, 0.9);
             --cell-unrevealed: #333333;
-            --cell-revealed: #1a1a1a;
+            --cell-revealed: rgba(20, 20, 20, 0.8);
             --border-color: #444444;
             --text-main: #e0e0e0;
             --accent: #bb86fc;
             --flag-active: #03dac6;
+            --danger: #ff4444; /* Brighter red */
+            --win: #4caf50;
         }
 
         body { 
             font-family: 'Segoe UI', Roboto, sans-serif; 
             background: var(--bg-color); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
             color: var(--text-main); 
             display: flex; flex-direction: column; align-items: center; 
             margin: 0; padding: 10px;
+            min-height: 100vh;
+            overflow-x: hidden;
             touch-action: manipulation;
         }
 
+        /* Hamburger Menu Button (3 Lines) */
+        .menu-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            cursor: pointer;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px;
+        }
+
+        .menu-btn div {
+            width: 30px;
+            height: 3px;
+            background-color: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* Full Screen Settings Overlay */
+        #settings-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.96);
+            backdrop-filter: blur(20px);
+            z-index: 1500;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .settings-content { text-align: center; width: 90%; max-width: 400px; }
+
+        .bg-option {
+            display: block; width: 100%; padding: 15px; margin: 8px 0;
+            background: #1e1e1e; color: white; border: 1px solid #444;
+            border-radius: 10px; cursor: pointer; font-size: 1.1rem; transition: 0.2s;
+        }
+
+        .bg-option:hover { border-color: var(--accent); background: #252525; }
+
+        /* BIG RED CLOSE BUTTON */
+        .close-settings-btn {
+            display: block; 
+            width: 100%; 
+            padding: 25px; 
+            margin-top: 40px;
+            background: #cc0000; /* Solid Red */
+            color: white; 
+            border: 4px solid #ff0000; /* Red Border */
+            border-radius: 15px; 
+            cursor: pointer; 
+            font-size: 1.8rem; 
+            font-weight: 900; 
+            letter-spacing: 4px; 
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.4); /* Red Glow */
+            transition: all 0.2s ease;
+        }
+
+        .close-settings-btn:hover { 
+            background: #ff0000; 
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.6);
+        }
+
+        .close-settings-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Game UI Components */
         .status-panel { 
             background: var(--panel-color); 
-            padding: 15px; 
-            border-radius: 12px; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            margin-bottom: 20px;
-            text-align: center;
+            backdrop-filter: blur(8px);
+            padding: 20px; border-radius: 15px; 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            margin-bottom: 20px; text-align: center;
             border: 1px solid var(--border-color);
-            width: 100%;
-            max-width: 400px;
+            width: 100%; max-width: 400px;
         }
 
-        #game-status { font-weight: bold; color: var(--accent); margin-bottom: 10px; display: block; }
+        #game-status { font-weight: bold; color: var(--accent); margin-bottom: 5px; display: block; font-size: 1.4rem; letter-spacing: 1px; }
+        #timer { font-family: monospace; font-size: 1.8rem; margin-bottom: 10px; color: #fff; }
 
-        .controls, .device-select { 
-            display: flex; 
-            gap: 10px; 
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-bottom: 10px;
+        /* Win/Lose Modal */
+        #modal {
+            display: none; position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.92);
+            z-index: 3000; justify-content: center; align-items: center;
+            flex-direction: column;
         }
 
-        /* Mobile Flag Toggle - Hidden by default for PC */
-        .mobile-tools {
-            margin-top: 15px;
-            display: none; 
-            justify-content: center;
+        .modal-content {
+            background: #1e1e1e; padding: 50px; border-radius: 25px;
+            border: 3px solid var(--accent); text-align: center;
         }
 
-        .toggle-btn {
-            background: #2c2c2c;
-            border: 2px solid var(--border-color);
-            color: white;
-            padding: 12px 24px;
-            border-radius: 8px;
-            font-weight: bold;
-            transition: 0.2s;
-            cursor: pointer;
-            width: 100%;
-        }
-
-        .toggle-btn.active {
-            border-color: var(--flag-active);
-            color: var(--flag-active);
-            background: rgba(3, 218, 198, 0.1);
-        }
-
-        #grid-container {
-            width: 100%;
-            overflow-x: auto;
-            display: flex;
-            justify-content: center;
-            padding-bottom: 20px;
-        }
+        #modal-title { font-size: 3.5rem; margin-bottom: 10px; font-weight: 900; }
 
         #grid { 
-            display: grid; gap: 2px; 
-            background: var(--border-color); 
-            padding: 2px;
-            border-radius: 4px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            display: grid; gap: 2px; background: rgba(68, 68, 68, 0.5); padding: 4px;
+            border-radius: 6px; box-shadow: 0 0 30px rgba(0,0,0,0.8);
         }
 
         .cell {
-            width: 32px; height: 32px; 
-            background: var(--cell-unrevealed);
+            width: 32px; height: 32px; background: var(--cell-unrevealed);
             display: flex; align-items: center; justify-content: center;
             font-weight: 900; cursor: pointer; user-select: none;
-            transition: background 0.1s;
-            border-radius: 2px;
-            font-size: 14px;
+            border-radius: 3px; font-size: 14px; transition: 0.1s;
         }
 
         .cell.revealed { background: var(--cell-revealed); cursor: default; }
-        .cell.mine { background: #cf6679 !important; }
+        .cell.mine { background: var(--danger) !important; }
         .cell.flagged { color: var(--flag-active); }
 
         select, button { 
             background: #2c2c2c; color: white; border: 1px solid var(--border-color);
-            padding: 8px 12px; border-radius: 6px; cursor: pointer;
+            padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: bold;
         }
-        button:hover { background: var(--accent); color: black; }
-        
-        /* Device Button styling */
-        .device-btn { flex: 1; border: 1px solid var(--border-color); }
-        .device-btn.selected { background: var(--accent); color: black; border-color: var(--accent); }
 
-        .n1 { color: #8ab4f8; } .n2 { color: #81c995; }
-        .n3 { color: #f28b82; } .n4 { color: #c58af9; }
-        .n5 { color: #fdd663; } .n6 { color: #80cbc4; }
-        .n7 { color: #ff8bcb; } .n8 { color: #ffffff; }
+        .selected { background: var(--accent) !important; color: black !important; }
 
-        @media (max-width: 600px) {
-            .cell { width: 30px; height: 30px; font-size: 12px; }
-        }
+        .n1 { color: #8ab4f8; } .n2 { color: #81c995; } .n3 { color: #f28b82; }
+        .n4 { color: #c58af9; } .n5 { color: #fdd663; }
     </style>
 </head>
 <body>
 
-    <div class="status-panel">
-        <div class="device-select">
-            <button id="pc-mode-btn" class="device-btn selected" onclick="setDevice('pc')">💻 PC</button>
-            <button id="mobile-mode-btn" class="device-btn" onclick="setDevice('mobile')">📱 MOBILE</button>
+    <!-- Static Hamburger Icon -->
+    <div class="menu-btn" onclick="toggleSettings()">
+        <div></div>
+        <div></div>
+        <div></div>
+    </div>
+    
+    <!-- Immersive Settings Overlay -->
+    <div id="settings-overlay">
+        <div class="settings-content">
+            <h1 style="color: var(--accent); margin-bottom: 5px;">SETTINGS</h1>
+            <p style="margin-bottom: 25px; color: #888;">Select a theme for your game</p>
+            
+            <button class="bg-option" onclick="changeBG('none')">Dark Void (Default)</button>
+            <button class="bg-option" onclick="changeBG('cyber')">Cyberpunk City</button>
+            <button class="bg-option" onclick="changeBG('space')">Nebula Space</button>
+            <button class="bg-option" onclick="changeBG('forest')">Misty Forest</button>
+            <button class="bg-option" onclick="changeBG('ocean')">Deep Ocean</button>
+            <button class="bg-option" onclick="changeBG('mountain')">Snowy Peaks</button>
+            
+            <button class="close-settings-btn" onclick="toggleSettings()">CLOSE</button>
         </div>
+    </div>
 
-        <span id="game-status">READY TO START</span>
-        
-        <div class="controls">
+    <!-- Results Modal -->
+    <div id="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">LOSE</h2>
+            <p id="modal-stats" style="font-size: 1.5rem; margin-bottom: 20px;">Time: 0s</p>
+            <button onclick="setupBoard()" style="padding: 15px 50px; font-size: 1.3rem; background: var(--accent); color: black;">RETRY</button>
+        </div>
+    </div>
+
+    <div class="status-panel">
+        <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <button id="pc-mode-btn" style="flex:1" class="selected" onclick="setDevice('pc')">💻 PC</button>
+            <button id="mobile-mode-btn" style="flex:1" onclick="setDevice('mobile')">📱 MOBILE</button>
+        </div>
+        <span id="game-status">READY</span>
+        <div id="timer">000</div>
+        <div style="display:flex; gap:10px; justify-content:center;">
             <select id="difficulty" onchange="setupBoard()">
                 <option value="easy">Easy</option>
                 <option value="medium" selected>Medium</option>
@@ -140,90 +214,77 @@
             </select>
             <button onclick="setupBoard()">RESET</button>
         </div>
-        
-        <div id="mobile-controls" class="mobile-tools">
-            <button id="flag-toggle" class="toggle-btn" onclick="toggleMobileAction()">
-                MODE: DIG ⛏️
-            </button>
+        <div id="mobile-controls" style="display:none; margin-top:15px;">
+            <button id="flag-toggle" style="width:100%; padding:15px; border-radius: 10px;" onclick="toggleMobileAction()">MODE: DIG ⛏️</button>
         </div>
     </div>
 
-    <div id="grid-container">
-        <div id="grid"></div>
-    </div>
+    <div id="grid"></div>
 
 <script>
     let width, bombAmount, squares = [], isGameOver = false, firstClick = true;
-    let isFlagModeActive = false; // For mobile toggle
-    let currentDevice = 'pc';
+    let isFlagModeActive = false, currentDevice = 'pc', timerInterval, seconds = 0;
 
-    const config = {
-        easy: { w: 10, bombs: 10 },
-        medium: { w: 15, bombs: 40 },
-        hard: { w: 20, bombs: 80 }
+    const config = { easy: { w: 10, bombs: 10 }, medium: { w: 15, bombs: 40 }, hard: { w: 20, bombs: 80 } };
+    const bgs = {
+        none: '',
+        cyber: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920',
+        space: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1920',
+        forest: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920',
+        ocean: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&w=1920',
+        mountain: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920'
     };
+
+    function toggleSettings() {
+        const overlay = document.getElementById('settings-overlay');
+        overlay.style.display = overlay.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function changeBG(key) {
+        document.body.style.backgroundImage = bgs[key] ? `url('${bgs[key]}')` : 'none';
+        toggleSettings();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        seconds = 0;
+        timerInterval = setInterval(() => { 
+            seconds++; 
+            document.getElementById('timer').innerText = seconds.toString().padStart(3, '0'); 
+        }, 1000);
+    }
+
+    function stopTimer() { clearInterval(timerInterval); }
 
     function setDevice(type) {
         currentDevice = type;
         document.getElementById('pc-mode-btn').classList.toggle('selected', type === 'pc');
         document.getElementById('mobile-mode-btn').classList.toggle('selected', type === 'mobile');
-        
-        // Show/Hide mobile toggle button
-        document.getElementById('mobile-controls').style.display = (type === 'mobile') ? 'flex' : 'none';
-        
-        // Reset flag mode when switching
-        isFlagModeActive = false;
-        updateMobileButtonUI();
+        document.getElementById('mobile-controls').style.display = type === 'mobile' ? 'block' : 'none';
     }
 
     function toggleMobileAction() {
         isFlagModeActive = !isFlagModeActive;
-        updateMobileButtonUI();
-    }
-
-    function updateMobileButtonUI() {
         const btn = document.getElementById('flag-toggle');
         btn.innerText = isFlagModeActive ? "MODE: FLAG 🚩" : "MODE: DIG ⛏️";
-        btn.classList.toggle('active', isFlagModeActive);
+        btn.classList.toggle('selected', isFlagModeActive);
     }
 
     function setupBoard() {
         const diff = document.getElementById('difficulty').value;
-        width = config[diff].w;
-        bombAmount = config[diff].bombs;
+        width = config[diff].w; bombAmount = config[diff].bombs;
         const grid = document.getElementById('grid');
-        grid.style.gridTemplateColumns = `repeat(${width}, auto)`;
-        grid.innerHTML = '';
-        squares = [];
-        isGameOver = false;
-        firstClick = true;
-        document.getElementById('game-status').innerText = "TAP TO START";
-        document.getElementById('game-status').style.color = "var(--accent)";
+        grid.style.gridTemplateColumns = `repeat(${width}, 32px)`;
+        grid.innerHTML = ''; squares = []; isGameOver = false; firstClick = true;
+        stopTimer(); document.getElementById('timer').innerText = "000";
+        document.getElementById('game-status').innerText = "READY";
+        document.getElementById('modal').style.display = 'none';
 
         for(let i = 0; i < width * width; i++) {
             const square = document.createElement('div');
-            square.setAttribute('id', i);
             square.classList.add('cell');
-            
-            // Single Click / Tap Handler
-            square.addEventListener('click', () => {
-                if (currentDevice === 'mobile') {
-                    if (isFlagModeActive) toggleFlag(square);
-                    else handleSquareClick(i);
-                } else {
-                    // Standard PC behavior: Left click is always Dig
-                    handleSquareClick(i);
-                }
-            });
-
-            // Right click (PC Logic)
-            square.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                if (currentDevice === 'pc') {
-                    toggleFlag(square);
-                }
-            });
-
+            square.onclick = () => (currentDevice === 'mobile' && isFlagModeActive) ? toggleFlag(square) : handleSquareClick(i);
+            square.oncontextmenu = (e) => { e.preventDefault(); if (currentDevice === 'pc') toggleFlag(square); };
             grid.appendChild(square);
             squares.push(square);
         }
@@ -231,115 +292,78 @@
 
     function toggleFlag(square) {
         if (isGameOver || square.classList.contains('revealed')) return;
-        if (!square.classList.contains('flagged')) {
-            square.classList.add('flagged');
-            square.innerHTML = '🚩';
-        } else {
-            square.classList.remove('flagged');
-            square.innerHTML = '';
-        }
+        square.classList.toggle('flagged');
+        square.innerHTML = square.classList.contains('flagged') ? '🚩' : '';
     }
 
     function generateMines(safeIndex) {
         let minesPlaced = 0;
-        const safeZone = getNeighbors(safeIndex);
-        safeZone.push(safeIndex);
-
+        const neighbors = getNeighbors(safeIndex);
+        const safeZone = [safeIndex, ...neighbors];
         while (minesPlaced < bombAmount) {
             let random = Math.floor(Math.random() * squares.length);
             if (!safeZone.includes(random) && squares[random].dataset.type !== 'mine') {
-                squares[random].dataset.type = 'mine';
-                minesPlaced++;
+                squares[random].dataset.type = 'mine'; minesPlaced++;
             }
         }
-
         squares.forEach((s, i) => {
-            if (s.dataset.type !== 'mine') {
-                const mineCount = getNeighbors(i).filter(n => squares[n].dataset.type === 'mine').length;
-                s.dataset.total = mineCount;
-            }
+            if (s.dataset.type !== 'mine') s.dataset.total = getNeighbors(i).filter(n => squares[n].dataset.type === 'mine').length;
         });
     }
 
     function getNeighbors(index) {
-        const neighbors = [];
-        const x = index % width;
-        const y = Math.floor(index / width);
+        const n = [], x = index % width, y = Math.floor(index / width);
         for (let dx = -1; dx <= 1; dx++) {
             for (let dy = -1; dy <= 1; dy++) {
                 if (dx === 0 && dy === 0) continue;
                 const nx = x + dx, ny = y + dy;
-                if (nx >= 0 && nx < width && ny >= 0 && ny < width) neighbors.push(ny * width + nx);
+                if (nx >= 0 && nx < width && ny >= 0 && ny < width) n.push(ny * width + nx);
             }
         }
-        return neighbors;
+        return n;
     }
 
     function handleSquareClick(id) {
         if (isGameOver) return;
         const square = squares[id];
         if (square.classList.contains('flagged')) return;
-
-        if (firstClick) {
-            firstClick = false;
-            generateMines(id);
-            document.getElementById('game-status').innerText = "PLAYING";
-        }
+        if (firstClick) { firstClick = false; generateMines(id); startTimer(); }
 
         if (square.classList.contains('revealed')) {
-            // Chording logic (clicking revealed number)
             const neighbors = getNeighbors(id);
-            const flagCount = neighbors.filter(n => squares[n].classList.contains('flagged')).length;
-            if (flagCount === parseInt(square.dataset.total)) {
-                neighbors.forEach(n => {
+            if (neighbors.filter(n => squares[n].classList.contains('flagged')).length === parseInt(square.dataset.total)) {
+                neighbors.forEach(n => { 
                     if (!squares[n].classList.contains('flagged') && !squares[n].classList.contains('revealed')) {
-                        if (squares[n].dataset.type === 'mine') endGame();
-                        else revealSquare(n);
+                        if (squares[n].dataset.type === 'mine') endGame(false); else revealSquare(n);
                     }
                 });
             }
             return;
         }
-
-        if (square.dataset.type === 'mine') endGame();
-        else revealSquare(id);
-        checkWin();
+        if (square.dataset.type === 'mine') endGame(false); else revealSquare(id);
     }
 
     function revealSquare(id) {
-        const square = squares[id];
-        if (square.classList.contains('revealed') || square.classList.contains('flagged')) return;
-        
-        square.classList.add('revealed');
-        const total = square.dataset.total;
-
-        if (total > 0) {
-            square.innerHTML = total;
-            square.classList.add('n' + total);
-        } else {
-            getNeighbors(id).forEach(n => revealSquare(n));
-        }
+        const s = squares[id];
+        if (isGameOver || s.classList.contains('revealed') || s.classList.contains('flagged')) return;
+        s.classList.add('revealed');
+        const total = s.dataset.total;
+        if (total > 0) { s.innerHTML = total; s.classList.add('n' + total); }
+        else getNeighbors(id).forEach(n => revealSquare(n));
+        checkWin();
     }
 
     function checkWin() {
-        const win = squares.every(s => s.dataset.type === 'mine' || s.classList.contains('revealed'));
-        if (win) {
-            document.getElementById('game-status').innerText = "SYSTEM SECURED 🎉";
-            document.getElementById('game-status').style.color = "#03dac6";
-            isGameOver = true;
-        }
+        if (squares.every(s => s.dataset.type === 'mine' || s.classList.contains('revealed')) && !isGameOver) endGame(true);
     }
 
-    function endGame() {
-        isGameOver = true;
-        document.getElementById('game-status').innerText = "CRITICAL FAILURE";
-        document.getElementById('game-status').style.color = "#cf6679";
-        squares.forEach(s => {
-            if (s.dataset.type === 'mine') {
-                s.classList.add('revealed', 'mine');
-                s.innerHTML = '💣';
-            }
-        });
+    function endGame(win) {
+        isGameOver = true; stopTimer();
+        if (!win) squares.forEach(s => { if (s.dataset.type === 'mine') { s.classList.add('revealed', 'mine'); s.innerHTML = '💣'; }});
+        document.getElementById('modal-title').innerText = win ? "WIN" : "LOSE";
+        document.getElementById('modal-title').style.color = win ? "var(--win)" : "var(--danger)";
+        document.getElementById('modal-stats').innerText = `Time: ${seconds} seconds`;
+        document.getElementById('modal').style.display = 'flex';
     }
 
     setupBoard();
