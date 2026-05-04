@@ -22,7 +22,7 @@
             color: var(--text-main); 
             display: flex; flex-direction: column; align-items: center; 
             margin: 0; padding: 10px;
-            touch-action: manipulation; /* Prevents accidental zooming while tapping */
+            touch-action: manipulation;
         }
 
         .status-panel { 
@@ -39,17 +39,18 @@
 
         #game-status { font-weight: bold; color: var(--accent); margin-bottom: 10px; display: block; }
 
-        .controls { 
+        .controls, .device-select { 
             display: flex; 
             gap: 10px; 
             justify-content: center;
             flex-wrap: wrap;
+            margin-bottom: 10px;
         }
 
-        /* Mobile Flag Toggle */
+        /* Mobile Flag Toggle - Hidden by default for PC */
         .mobile-tools {
             margin-top: 15px;
-            display: flex;
+            display: none; 
             justify-content: center;
         }
 
@@ -57,10 +58,12 @@
             background: #2c2c2c;
             border: 2px solid var(--border-color);
             color: white;
-            padding: 10px 20px;
+            padding: 12px 24px;
             border-radius: 8px;
             font-weight: bold;
             transition: 0.2s;
+            cursor: pointer;
+            width: 100%;
         }
 
         .toggle-btn.active {
@@ -71,7 +74,7 @@
 
         #grid-container {
             width: 100%;
-            overflow-x: auto; /* Allows scrolling on very small screens */
+            overflow-x: auto;
             display: flex;
             justify-content: center;
             padding-bottom: 20px;
@@ -95,11 +98,7 @@
             font-size: 14px;
         }
 
-        .cell.revealed { 
-            background: var(--cell-revealed); 
-            cursor: default; 
-        }
-
+        .cell.revealed { background: var(--cell-revealed); cursor: default; }
         .cell.mine { background: #cf6679 !important; }
         .cell.flagged { color: var(--flag-active); }
 
@@ -108,6 +107,10 @@
             padding: 8px 12px; border-radius: 6px; cursor: pointer;
         }
         button:hover { background: var(--accent); color: black; }
+        
+        /* Device Button styling */
+        .device-btn { flex: 1; border: 1px solid var(--border-color); }
+        .device-btn.selected { background: var(--accent); color: black; border-color: var(--accent); }
 
         .n1 { color: #8ab4f8; } .n2 { color: #81c995; }
         .n3 { color: #f28b82; } .n4 { color: #c58af9; }
@@ -115,14 +118,20 @@
         .n7 { color: #ff8bcb; } .n8 { color: #ffffff; }
 
         @media (max-width: 600px) {
-            .cell { width: 28px; height: 28px; font-size: 12px; }
+            .cell { width: 30px; height: 30px; font-size: 12px; }
         }
     </style>
 </head>
 <body>
 
     <div class="status-panel">
+        <div class="device-select">
+            <button id="pc-mode-btn" class="device-btn selected" onclick="setDevice('pc')">💻 PC</button>
+            <button id="mobile-mode-btn" class="device-btn" onclick="setDevice('mobile')">📱 MOBILE</button>
+        </div>
+
         <span id="game-status">READY TO START</span>
+        
         <div class="controls">
             <select id="difficulty" onchange="setupBoard()">
                 <option value="easy">Easy</option>
@@ -132,8 +141,8 @@
             <button onclick="setupBoard()">RESET</button>
         </div>
         
-        <div class="mobile-tools">
-            <button id="flag-toggle" class="toggle-btn" onclick="toggleMobileMode()">
+        <div id="mobile-controls" class="mobile-tools">
+            <button id="flag-toggle" class="toggle-btn" onclick="toggleMobileAction()">
                 MODE: DIG ⛏️
             </button>
         </div>
@@ -145,19 +154,37 @@
 
 <script>
     let width, bombAmount, squares = [], isGameOver = false, firstClick = true;
-    let isFlagMode = false; // Mobile toggle state
+    let isFlagModeActive = false; // For mobile toggle
+    let currentDevice = 'pc';
 
     const config = {
         easy: { w: 10, bombs: 10 },
         medium: { w: 15, bombs: 40 },
-        hard: { w: 20, bombs: 80 } // Reduced width slightly for mobile screens
+        hard: { w: 20, bombs: 80 }
     };
 
-    function toggleMobileMode() {
-        isFlagMode = !isFlagMode;
+    function setDevice(type) {
+        currentDevice = type;
+        document.getElementById('pc-mode-btn').classList.toggle('selected', type === 'pc');
+        document.getElementById('mobile-mode-btn').classList.toggle('selected', type === 'mobile');
+        
+        // Show/Hide mobile toggle button
+        document.getElementById('mobile-controls').style.display = (type === 'mobile') ? 'flex' : 'none';
+        
+        // Reset flag mode when switching
+        isFlagModeActive = false;
+        updateMobileButtonUI();
+    }
+
+    function toggleMobileAction() {
+        isFlagModeActive = !isFlagModeActive;
+        updateMobileButtonUI();
+    }
+
+    function updateMobileButtonUI() {
         const btn = document.getElementById('flag-toggle');
-        btn.innerText = isFlagMode ? "MODE: FLAG 🚩" : "MODE: DIG ⛏️";
-        btn.classList.toggle('active');
+        btn.innerText = isFlagModeActive ? "MODE: FLAG 🚩" : "MODE: DIG ⛏️";
+        btn.classList.toggle('active', isFlagModeActive);
     }
 
     function setupBoard() {
@@ -178,19 +205,23 @@
             square.setAttribute('id', i);
             square.classList.add('cell');
             
-            // Standard click (Works for mobile tap and PC click)
+            // Single Click / Tap Handler
             square.addEventListener('click', () => {
-                if (isFlagMode) {
-                    toggleFlag(square);
+                if (currentDevice === 'mobile') {
+                    if (isFlagModeActive) toggleFlag(square);
+                    else handleSquareClick(i);
                 } else {
+                    // Standard PC behavior: Left click is always Dig
                     handleSquareClick(i);
                 }
             });
 
-            // Right click (Still works for PC users)
+            // Right click (PC Logic)
             square.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
-                toggleFlag(square);
+                if (currentDevice === 'pc') {
+                    toggleFlag(square);
+                }
             });
 
             grid.appendChild(square);
@@ -256,6 +287,7 @@
         }
 
         if (square.classList.contains('revealed')) {
+            // Chording logic (clicking revealed number)
             const neighbors = getNeighbors(id);
             const flagCount = neighbors.filter(n => squares[n].classList.contains('flagged')).length;
             if (flagCount === parseInt(square.dataset.total)) {
